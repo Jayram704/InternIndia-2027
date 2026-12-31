@@ -15,9 +15,7 @@ __pycache__/
 *.sqlite3
 *.db
 data/
-!data/
-data/*
-!data/internindia.sqlite3
+resumes/
 resume*
 contact_data*
 *.pdf

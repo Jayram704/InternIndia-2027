@@ -18,9 +18,9 @@ jobs:
     env:
       ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
       ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
-      GREENHOUSE_BOARDS: ${{ vars.GREENHOUSE_BOARDS }}
-      LEVER_SITES: ${{ vars.LEVER_SITES }}
-      ASHBY_BOARDS: ${{ vars.ASHBY_BOARDS }}
+      GREENHOUSE_BOARDS: ${{ vars.GREENHOUSE_BOARDS || 'enterpret=Enterpret,instawork=Instawork' }}
+      LEVER_SITES: ${{ vars.LEVER_SITES || 'Wayground=Wayground' }}
+      ASHBY_BOARDS: ${{ vars.ASHBY_BOARDS || 'sarvam=Sarvam,span=SPAN' }}
       INTERNINDIA_DB_PATH: data/internindia.sqlite3
       INTERNINDIA_DRY_RUN: "false"
     steps:

@@ -33,7 +33,7 @@ def filter_jobs(
         if source_filter and job.source.casefold() not in source_filter:
             continue
         if query and query not in " ".join(
-            (job.company, job.role, job.city, job.description, *job.skills)
+            (job.company, job.role, *job.skills)
         ).casefold():
             continue
         if date_from is not None or date_to is not None:

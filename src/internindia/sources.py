@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterable
+from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -53,6 +54,14 @@ def _text(value: object) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+def _posted_at(value: object) -> str:
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, (int, float)) and value > 0:
+        return datetime.fromtimestamp(value / 1000, timezone.utc).isoformat()
+    return ""
+
+
 def _nonempty_dicts(value: object) -> Iterable[dict[str, object]]:
     if isinstance(value, list):
         return (_dict(item) for item in value)
@@ -83,6 +92,7 @@ def greenhouse_jobs(
                 city=_text(location.get("name")),
                 apply_url=_text(item.get("absolute_url")),
                 source_url=f"https://boards.greenhouse.io/{board_path}",
+                posted_at=_text(item.get("first_published")),
                 deadline=_text(item.get("application_deadline")),
                 description=plain_text(_text(item.get("content"))),
             )
@@ -114,6 +124,7 @@ def lever_jobs(
                 city=_text(categories.get("location")),
                 apply_url=_text(item.get("hostedUrl")) or _text(item.get("applyUrl")),
                 source_url=f"https://jobs.lever.co/{site_path}",
+                posted_at=_posted_at(item.get("createdAt")),
                 deadline=_text(item.get("deadline")),
                 description=description,
             )
@@ -151,6 +162,7 @@ def ashby_jobs(
                 apply_url=_text(item.get("applyUrl")) or job_url,
                 source_url=f"https://jobs.ashbyhq.com/{quote(board_id, safe='')}",
                 stipend=stipend,
+                posted_at=_text(item.get("publishedAt")),
                 deadline=_text(item.get("applicationDeadline")),
                 description=_text(item.get("descriptionPlain"))
                 or plain_text(_text(item.get("descriptionHtml"))),
@@ -201,6 +213,7 @@ def adzuna_jobs(
                 apply_url=_text(item.get("redirect_url")),
                 source_url="https://developer.adzuna.com/docs/search",
                 stipend=stipend,
+                posted_at=_text(item.get("created")),
                 description=_text(item.get("description")),
             )
         )

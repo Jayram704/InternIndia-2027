@@ -11,6 +11,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 from internindia.models import JobPosting
+from internindia.skills import extract_skill_terms
 
 _INDIA_TZ = ZoneInfo("Asia/Kolkata")
 _FEE_PATTERNS = (
@@ -127,6 +128,18 @@ def clean_posting(
     if is_fee_charging(f"{role}\n{description}"):
         return None
 
+    skills = tuple(
+        dict.fromkeys(
+            (
+                *(
+                    " ".join(skill.split())
+                    for skill in posting.skills
+                    if skill.strip()
+                ),
+                *extract_skill_terms(f"{role}\n{description}"),
+            )
+        )
+    )
     return replace(
         posting,
         source=posting.source.strip().lower(),
@@ -139,11 +152,6 @@ def clean_posting(
         stipend=" ".join(posting.stipend.split()),
         deadline=posting.deadline.strip(),
         description=description,
-        skills=tuple(
-            dict.fromkeys(
-                " ".join(skill.split())
-                for skill in posting.skills
-                if skill.strip()
-            )
-        ),
+        posted_at=posting.posted_at.strip(),
+        skills=skills,
     )

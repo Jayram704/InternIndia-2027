@@ -25,6 +25,7 @@ def test_greenhouse_maps_public_board_data() -> None:
                     "title": "Intern",
                     "location": {"name": "Pune"},
                     "absolute_url": "https://boards.greenhouse.io/acme/jobs/42",
+                    "first_published": "2026-12-30T12:00:00Z",
                     "content": "<p>Build things</p>",
                 }
             ]
@@ -34,6 +35,7 @@ def test_greenhouse_maps_public_board_data() -> None:
     assert postings[0].source_id == "42"
     assert postings[0].city == "Pune"
     assert postings[0].description == "Build things"
+    assert postings[0].posted_at == "2026-12-30T12:00:00Z"
 
 
 def test_lever_maps_public_postings() -> None:
@@ -46,6 +48,7 @@ def test_lever_maps_public_postings() -> None:
                 "text": "Graduate Engineer",
                 "categories": {"location": "Hyderabad"},
                 "hostedUrl": "https://jobs.lever.co/acme/l-42",
+                "createdAt": 1700000000000,
                 "descriptionPlain": "Develop products",
             }
         ],
@@ -54,6 +57,7 @@ def test_lever_maps_public_postings() -> None:
     assert postings[0].role == "Graduate Engineer"
     assert postings[0].city == "Hyderabad"
     assert postings[0].apply_url.endswith("l-42")
+    assert postings[0].posted_at == "2023-11-14T22:13:20+00:00"
 
 
 def test_ashby_omits_unlisted_roles_and_maps_compensation() -> None:
@@ -68,6 +72,7 @@ def test_ashby_omits_unlisted_roles_and_maps_compensation() -> None:
                     "isListed": True,
                     "jobUrl": "https://jobs.ashbyhq.com/acme/1",
                     "applyUrl": "https://jobs.ashbyhq.com/acme/1/application",
+                    "publishedAt": "2026-12-30T12:00:00+00:00",
                     "compensation": {
                         "scrapeableCompensationSalarySummary": "₹4,00,000",
                     },
@@ -83,6 +88,7 @@ def test_ashby_omits_unlisted_roles_and_maps_compensation() -> None:
 
     assert len(postings) == 1
     assert postings[0].stipend == "₹4,00,000"
+    assert postings[0].posted_at == "2026-12-30T12:00:00+00:00"
 
 
 def test_adzuna_uses_india_endpoint_and_does_not_store_credentials() -> None:
@@ -99,6 +105,7 @@ def test_adzuna_uses_india_endpoint_and_does_not_store_credentials() -> None:
                     "location": {"display_name": "Delhi"},
                     "salary_min": 200000,
                     "salary_max": 300000,
+                    "created": "2026-12-30T12:00:00Z",
                     "redirect_url": "https://adzuna.example/job/42",
                 }
             ]
@@ -110,6 +117,7 @@ def test_adzuna_uses_india_endpoint_and_does_not_store_credentials() -> None:
     assert parse_qs(urlsplit(requested[0]).query)["what"] == ["intern"]
     assert postings[0].stipend == "₹200,000–₹300,000"
     assert "private" not in postings[0].source_url
+    assert postings[0].posted_at == "2026-12-30T12:00:00Z"
 
 
 def test_feed_errors_do_not_expose_request_query_credentials(monkeypatch) -> None:

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Final
 
 JOB_STATUSES: Final[tuple[str, ...]] = (
-    "saved",
+    "not saved",
     "applied",
     "interview",
     "rejected",
@@ -22,17 +22,40 @@ class StatusRepository:
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._connection = sqlite3.connect(self.path)
         self._connection.row_factory = sqlite3.Row
+        schema = self._connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'job_status'"
+        ).fetchone()
+        if schema is None:
+            self._create_status_table()
+        elif "'not saved'" not in schema["sql"]:
+            with self._connection:
+                self._connection.execute(
+                    "ALTER TABLE job_status RENAME TO job_status_legacy"
+                )
+                self._create_status_table()
+                self._connection.execute(
+                    """
+                    INSERT INTO job_status (apply_url, status, updated_at)
+                    SELECT apply_url,
+                           CASE WHEN status = 'saved' THEN 'not saved' ELSE status END,
+                           updated_at
+                    FROM job_status_legacy
+                    """
+                )
+                self._connection.execute("DROP TABLE job_status_legacy")
+        self._connection.commit()
+
+    def _create_status_table(self) -> None:
         self._connection.execute(
             """
-            CREATE TABLE IF NOT EXISTS job_status (
+            CREATE TABLE job_status (
                 apply_url TEXT PRIMARY KEY,
                 status TEXT NOT NULL
-                    CHECK(status IN ('saved', 'applied', 'interview', 'rejected')),
+                    CHECK(status IN ('not saved', 'applied', 'interview', 'rejected')),
                 updated_at TEXT NOT NULL
             )
             """
         )
-        self._connection.commit()
 
     def close(self) -> None:
         self._connection.close()

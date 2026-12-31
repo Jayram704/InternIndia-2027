@@ -36,6 +36,7 @@ class JobRepository:
                 apply_url TEXT NOT NULL UNIQUE,
                 source_url TEXT NOT NULL DEFAULT '',
                 description TEXT NOT NULL DEFAULT '',
+                posted_at TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 UNIQUE(source, source_id)
@@ -45,6 +46,14 @@ class JobRepository:
             CREATE INDEX IF NOT EXISTS idx_jobs_deadline ON jobs(deadline);
             """
         )
+        columns = {
+            row["name"]
+            for row in self._connection.execute("PRAGMA table_info(jobs)").fetchall()
+        }
+        if "posted_at" not in columns:
+            self._connection.execute(
+                "ALTER TABLE jobs ADD COLUMN posted_at TEXT NOT NULL DEFAULT ''"
+            )
         self._connection.commit()
 
     def close(self) -> None:
@@ -117,6 +126,7 @@ class JobRepository:
                     posting.apply_url,
                     posting.source_url,
                     posting.description,
+                    posting.posted_at,
                     timestamp,
                 )
                 if existing:
@@ -135,9 +145,10 @@ class JobRepository:
                             "apply_url",
                             "source_url",
                             "description",
+                            "posted_at",
                         )
                     )
-                    if stored_values == values[:12]:
+                    if stored_values == values[:13]:
                         continue
                     self._connection.execute(
                         """
@@ -145,7 +156,7 @@ class JobRepository:
                             source = ?, source_id = ?, company = ?, role = ?,
                             city = ?, stipend = ?, batch_year = ?, skills_json = ?,
                             deadline = ?, apply_url = ?, source_url = ?,
-                            description = ?, updated_at = ?
+                            description = ?, posted_at = ?, updated_at = ?
                         WHERE id = ?
                         """,
                         (*values, existing["id"]),
@@ -157,8 +168,9 @@ class JobRepository:
                         INSERT INTO jobs (
                             source, source_id, company, role, city, stipend,
                             batch_year, skills_json, deadline, apply_url,
-                            source_url, description, created_at, updated_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            source_url, description, posted_at, created_at,
+                            updated_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (*values[:-1], timestamp, timestamp),
                     )
@@ -171,6 +183,7 @@ class JobRepository:
             """
             SELECT source, source_id, company, role, city, stipend, batch_year,
                    skills_json, deadline, apply_url, source_url, description,
+                   posted_at,
                    created_at
             FROM jobs
             ORDER BY created_at DESC, id DESC
@@ -191,6 +204,7 @@ class JobRepository:
                 source_url=row["source_url"],
                 description=row["description"],
                 first_seen_at=row["created_at"],
+                posted_at=row["posted_at"],
             )
             for row in rows
         ]

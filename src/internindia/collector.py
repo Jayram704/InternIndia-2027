@@ -22,6 +22,10 @@ from internindia.storage import JobRepository
 
 logger = logging.getLogger(__name__)
 
+_DEFAULT_GREENHOUSE_BOARDS = "enterpret=Enterpret,instawork=Instawork"
+_DEFAULT_LEVER_SITES = "Wayground=Wayground"
+_DEFAULT_ASHBY_BOARDS = "sarvam=Sarvam,span=SPAN"
+
 
 class ConfigurationError(ValueError):
     """Invalid or incomplete source configuration."""
@@ -74,11 +78,14 @@ def load_config() -> CollectionConfig:
             "INTERNINDIA_DB_PATH", "data/internindia.sqlite3"
         ).strip(),
         greenhouse_boards=_parse_boards(
-            os.getenv("GREENHOUSE_BOARDS", ""), "GREENHOUSE_BOARDS"
+            os.getenv("GREENHOUSE_BOARDS", _DEFAULT_GREENHOUSE_BOARDS),
+            "GREENHOUSE_BOARDS",
         ),
-        lever_sites=_parse_boards(os.getenv("LEVER_SITES", ""), "LEVER_SITES"),
+        lever_sites=_parse_boards(
+            os.getenv("LEVER_SITES", _DEFAULT_LEVER_SITES), "LEVER_SITES"
+        ),
         ashby_boards=_parse_boards(
-            os.getenv("ASHBY_BOARDS", ""), "ASHBY_BOARDS"
+            os.getenv("ASHBY_BOARDS", _DEFAULT_ASHBY_BOARDS), "ASHBY_BOARDS"
         ),
         adzuna_app_id=app_id,
         adzuna_app_key=app_key,

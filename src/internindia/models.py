@@ -18,3 +18,4 @@ class JobPosting:
     deadline: str = ""
     description: str = ""
     first_seen_at: str = ""
+    posted_at: str = ""
