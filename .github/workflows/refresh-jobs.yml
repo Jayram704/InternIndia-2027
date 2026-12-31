@@ -1,0 +1,64 @@
+name: Refresh jobs
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-public-jobs
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+      ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+      GREENHOUSE_BOARDS: ${{ vars.GREENHOUSE_BOARDS }}
+      LEVER_SITES: ${{ vars.LEVER_SITES }}
+      ASHBY_BOARDS: ${{ vars.ASHBY_BOARDS }}
+      INTERNINDIA_DB_PATH: data/internindia.sqlite3
+      INTERNINDIA_DRY_RUN: "false"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install project
+        run: uv sync --locked --no-dev
+
+      - name: Collect public jobs
+        run: uv run --locked python -m internindia collect --write
+
+      - name: Refresh README table
+        run: uv run --locked python -m internindia readme
+
+      - name: Commit changed listings
+        shell: bash
+        run: |
+          git add README.md
+          if git ls-files --error-unmatch data/internindia.sqlite3 >/dev/null 2>&1; then
+            git add data/internindia.sqlite3
+          else
+            job_count="$(uv run --locked python -c 'from internindia.storage import JobRepository; repo = JobRepository("data/internindia.sqlite3"); count = len(repo.list_jobs()); repo.close(); print(count)')"
+            if [ "$job_count" -gt 0 ]; then
+              git add data/internindia.sqlite3
+            fi
+          fi
+          if git diff --cached --quiet; then
+            echo "No listing changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh public job listings"
+          git push

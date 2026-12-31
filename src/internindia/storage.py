@@ -98,7 +98,7 @@ class JobRepository:
 
                 existing = self._connection.execute(
                     """
-                    SELECT id FROM jobs
+                    SELECT * FROM jobs
                     WHERE (source = ? AND source_id = ?) OR apply_url = ?
                     LIMIT 1
                     """,
@@ -120,6 +120,25 @@ class JobRepository:
                     timestamp,
                 )
                 if existing:
+                    stored_values = tuple(
+                        existing[column]
+                        for column in (
+                            "source",
+                            "source_id",
+                            "company",
+                            "role",
+                            "city",
+                            "stipend",
+                            "batch_year",
+                            "skills_json",
+                            "deadline",
+                            "apply_url",
+                            "source_url",
+                            "description",
+                        )
+                    )
+                    if stored_values == values[:12]:
+                        continue
                     self._connection.execute(
                         """
                         UPDATE jobs SET
@@ -151,9 +170,10 @@ class JobRepository:
         rows = self._connection.execute(
             """
             SELECT source, source_id, company, role, city, stipend, batch_year,
-                   skills_json, deadline, apply_url, source_url, description
+                   skills_json, deadline, apply_url, source_url, description,
+                   created_at
             FROM jobs
-            ORDER BY company COLLATE NOCASE, role COLLATE NOCASE
+            ORDER BY created_at DESC, id DESC
             """
         ).fetchall()
         return [
@@ -170,6 +190,7 @@ class JobRepository:
                 apply_url=row["apply_url"],
                 source_url=row["source_url"],
                 description=row["description"],
+                first_seen_at=row["created_at"],
             )
             for row in rows
         ]

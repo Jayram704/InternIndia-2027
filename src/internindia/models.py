@@ -17,3 +17,4 @@ class JobPosting:
     skills: tuple[str, ...] = ()
     deadline: str = ""
     description: str = ""
+    first_seen_at: str = ""
